@@ -35,6 +35,8 @@ identiques, seul le fichier de lancement change (`sim.launch.py` ou `real.launch
 | `/isep/target` | isep_interfaces/Target | target_detector | mission_node |
 | `/isep/mission_state` | isep_interfaces/MissionState | mission_node | station sol, rosbag |
 | `/isep/start` | std_srvs/Trigger | opérateur | mission_node |
+| `/mavros/rc/out` | mavros_msgs/RCOut | MAVROS | release_sim_bridge (simulation) |
+| `/isep_vtol/release/detach` | std_msgs/Empty | release_sim_bridge | Gazebo (pont) : largage du petit drone |
 | `/mavros/state`, `/mavros/extended_state` | mavros_msgs | MAVROS | mission_node |
 
 ## Sorties de la carte de vol
@@ -48,7 +50,8 @@ identiques, seul le fichier de lancement change (`sim.launch.py` ou `real.launch
 | 8 | 35 Motor3 | moteur arrière (CCW) |
 | 9, 10 | 75, 76 | basculement nacelle avant gauche, droite |
 | 11 | 45 | basculement moteur arrière |
-| 12 | (à définir) | largage, commandé par la mission (`DO_SET_SERVO`) |
+| 12 | (à définir) | largage de la charge, commandé par la mission (`DO_SET_SERVO`) |
+| 13 | 0 | verrou de soute du petit drone : 1100 fermé, 1900 ouvert (`DO_SET_SERVO`) |
 
 Cette table est générée depuis `isep_vtol.yaml` : la source de vérité est
 `ardupilot/params/generated/isep_vtol_servos.param`.
@@ -57,3 +60,4 @@ Cette table est générée depuis `isep_vtol.yaml` : la source de vérité est
 - [0001 : ROS 2 Jazzy et MAVROS](decisions/0001-jazzy-mavros.md)
 - [0002 : configuration tilt-tri à lacet vectoriel](decisions/0002-tilt-tri.md)
 - [0003 : modèle généré depuis un fichier YAML](decisions/0003-modele-genere.md)
+- [0004 : largage du petit drone en stationnaire](decisions/0004-largage-petit-drone.md)

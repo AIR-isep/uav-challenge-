@@ -17,13 +17,15 @@ Q_TILT_RATE_DN   40
 # Q_TILT_MASK et Q_TILT_YAW_ANGLE : dans generated/isep_vtol_servos.param
 
 
-# --- Gains VTOL (départ) ---
-Q_A_RAT_RLL_P    0.75
-Q_A_RAT_RLL_I    0.75
-Q_A_RAT_RLL_D    0.0147
-Q_A_RAT_PIT_P    1.245
-Q_A_RAT_PIT_I    1.245
-Q_A_RAT_PIT_D    0.0121
+# --- Gains VTOL (départ, avant QAUTOTUNE) ---
+# Résultats QAUTOTUNE du 25/11/2026 retirés le 05/12/2026 (soute conique, petit drone,
+# masse et inerties modifiés) : relancer QAUTOTUNE sur le modèle actuel.
+Q_A_RAT_RLL_P    0.25
+Q_A_RAT_RLL_I    0.25
+Q_A_RAT_RLL_D    0.006
+Q_A_RAT_PIT_P    0.5
+Q_A_RAT_PIT_I    0.5
+Q_A_RAT_PIT_D    0.01
 Q_A_RAT_YAW_P    0.5
 Q_A_RAT_YAW_I    0.05
 Q_A_RAT_YAW_D    0.01
@@ -45,5 +47,3 @@ KFF_RDDRMIX      0.5
 SIM_BATT_VOLTAGE 25.2
 SIM_BATT_CAP_AH  10
 Q_M_THST_HOVER   0.70    # puissance de stationnaire mesurée en simulation (Thr 72 %)
-Q_A_ANG_RLL_P    6.938
-Q_A_ANG_PIT_P    6.938

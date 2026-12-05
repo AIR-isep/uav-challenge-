@@ -13,6 +13,24 @@ Le niveau 1 tourne même sans carte graphique. Les niveaux 2 et 3 utilisent les 
 Avec le niveau 3, MAVROS occupe le port TCP 5760 du SITL. Pour piloter à la main en parallèle :
 `mavproxy.py --master tcp:127.0.0.1:5762 --console --map`.
 
+Aux niveaux 2 et 3, le petit drone (isep_mini) est dans la soute d'isep_vtol, avec son propre SITL
+ArduCopter (instance 1, MAVLink `tcp:127.0.0.1:5772`), armé en mode THROW par
+`ros2_ws/src/isep_bringup/scripts/mini_throw_ready.py`. Pour s'en passer : `MINI=0 sim/run_gazebo.sh`
+ou `mini:=false`. Sans son SITL, il reste dans la soute, moteurs arrêtés.
+
+## Larguer le petit drone
+
+| Niveau | Qui ouvre la soute | Ce qui se passe dans Gazebo |
+|---|---|---|
+| 2 | toi : `gz topic -t /isep_vtol/release/detach -m gz.msgs.Empty -p " "` | liaison rompue tout de suite |
+| 3 | `isep_mission`, en stationnaire stable après un vol en avion ; ou `servo set 13 1900` | `release_sim_bridge` voit SERVO13 à 1900 et rompt la liaison |
+
+Après le largage, la console du petit drone affiche `throw detected - spooling motors`, puis
+`height achieved - controlling position`, et il tient sa position (en mode THROW). Essai du
+05/12/2026, largage à 17 m en QLOITER, quad 2" provisoire dans le cône : 4 m perdus, puis
+point fixe à 4 cm près.
+Attention : sans autre ordre, isep_vtol qui se pose en QLAND à la verticale redescend sur lui.
+
 ## Valider le modèle isep_vtol
 
 Le modèle est **généré mais pas encore validé**. Avant toute autre utilisation, dérouler ces étapes
@@ -57,5 +75,6 @@ Après chaque modification de `config/isep_vtol.yaml` : `python3 ros2_ws/src/ise
 | 07 | Suivi par le second drone | SITL ArduCopter `-I1` avec `follower_copter.param` | distance 5 ± 2 m pendant 3 min |
 | 08 | Mission complète | niveau 3, `mission:=true` puis `/isep/start` | tous les états parcourus en moins de 12 min |
 | 09 | Coupure d'urgence | au banc, pas en simulation | coupure en moins de 1 s |
+| 10 | Largage du petit drone | niveau 3, `mission:=true mission_file:=<dépôt>/ardupilot/missions/02_largage_mini.waypoints`, puis `/isep/start` | largage 3 s après l'arrêt au point de stationnaire ; le petit drone perd moins de 5 m et tient sa position en LOITER |
 
 Les scénarios 01 à 05 marchent aussi au niveau 1.

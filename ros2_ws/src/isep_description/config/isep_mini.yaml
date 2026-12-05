@@ -1,0 +1,58 @@
+# =============================================================================
+# isep_mini : petit drone (quad X, ArduCopter) transporté dans le cône sous isep_vtol
+# et largué en stationnaire. Généré avec isep_vtol par scripts/generate_model.py.
+# =============================================================================
+# Repère du modèle : Gazebo, origine au centre du drone (croisement des bras),
+# X avant, Y gauche, Z haut. Les tailles sont en millimètres.
+#
+# Le drone doit tenir dans le cône sous le fuselage d'isep_vtol (soute ouverte vers
+# le bas) : generate_model.py vérifie que son enveloppe, hélices comprises, ne touche
+# aucune paroi et peut sortir par le bas, et refuse de générer sinon. Place et marge :
+# payload dans isep_vtol.yaml. Mesuré sur le STL actuel (marge 2 mm comprise) : cône de
+# ~180 mm de diamètre à la base, 100 mm au plafond (100 mm de haut), axe 150 mm derrière le
+# nez ; enveloppe carrée au plus 111 x 111 x 20, 100 x 100 x 40 ou 89 x 89 x 60 mm.
+#
+# Les valeurs marquées GABARIT décrivent un quad 2" provisoire, à remplacer par celles
+# du vrai drone.
+# =============================================================================
+
+model_name: isep_mini
+
+mesh:
+  # STL du petit drone, à déposer dans models/isep_mini/meshes/.
+  # Vide : apparence en formes simples (corps, bras, disques d'hélice).
+  # Renseigné : l'enveloppe vérifiée est la boîte englobante du STL, réunie aux
+  # disques d'hélice décrits dans frame.
+  file: ""
+  scale: 0.001                    # STL exporté en mm
+  # Point du STL (mm, repère du STL) qui doit se trouver au centre du drone,
+  # puis rotation (degrés) qui amène l'avant du STL sur +X et le haut sur +Z.
+  # Exemple, STL Fusion avec l'avant vers -Y : rpy_deg [0, 0, 90].
+  origin_mm: [0.0, 0.0, 0.0]
+  rpy_deg: [0.0, 0.0, 0.0]
+  color: [0.15, 0.35, 0.80]
+
+mass:
+  total_kg: 0.07                  # GABARIT
+  # Inerties choisies pour que le rapport poussée x bras / inertie soit celui de
+  # l'Iris d'ArduPilot (2 x poussée max x bras / ixx ~ 840 rad/s²) : les gains par
+  # défaut d'ArduCopter restent un bon départ.
+  inertia: {ixx: 3.6e-5, iyy: 3.6e-5, izz: 6.0e-5}   # kg.m², ESTIMATION
+
+frame:                            # GABARIT
+  motor_spacing_mm: 50            # entre-axe des moteurs (carré : avant-arrière = gauche-droite)
+  prop_diameter_mm: 51            # 2"
+  rotor_height_mm: 10             # plan des hélices au-dessus du centre
+  body_mm: [45.0, 30.0, 20.0]     # corps central : longueur X, largeur Y, hauteur Z
+
+# Ordre ArduCopter « quad X » (FRAME_CLASS 1, FRAME_TYPE 1), sorties SERVO1 à 4 :
+#   Motor1 avant droit CCW, Motor2 arrière gauche CCW,
+#   Motor3 avant gauche CW, Motor4 arrière droit CW.
+propulsion:
+  max_rad_s: 4500                 # ~43 000 tr/min. ESTIMATION
+  max_thrust_n: 0.6               # par moteur : poussée/poids = 3,5. ESTIMATION (banc)
+  blade_cp_m: 0.018               # 0,7 x rayon de l'hélice
+  rotor_mass_kg: 0.0015           # hélice + cloche du moteur
+
+ardupilot:
+  fdm_port_in: 9012               # SITL instance 1 (-I1) : 9002 + 10

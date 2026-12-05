@@ -32,8 +32,37 @@ Les positions de `isep_vtol.yaml` se lisent directement dans Fusion (Inspecter >
 
 1. Fusion : clic droit sur le corps > Enregistrer en tant que maillage > STL, unités mm. Remplacer `meshes/drone_simulation.stl` (et `cad/export/`).
 2. Si les nacelles, le moteur arrière ou les gouvernes ont bougé : mettre à jour `pivot_mm`, `hinge_mm`, `cp_mm`.
-3. Fusion > Inspecter > Propriétés sur l'assemblage complet : reporter masse, centre de gravité et inerties dans `mass:` (attention à l'ordre des axes, voir le tableau ci-dessus).
-4. `python3 ros2_ws/src/isep_description/scripts/generate_model.py`, puis refaire la validation de [simulation.md](simulation.md#valider-le-modèle-isep_vtol).
+3. Si le cône du petit drone a bougé ou changé de taille : mettre à jour `payload.pos_mm` (le script refuse de générer si le petit drone touche une paroi).
+4. Fusion > Inspecter > Propriétés sur l'assemblage complet : reporter masse, centre de gravité et inerties dans `mass:` (attention à l'ordre des axes, voir le tableau ci-dessus).
+5. `python3 ros2_ws/src/isep_description/scripts/generate_model.py`, puis refaire la validation de [simulation.md](simulation.md#valider-le-modèle-isep_vtol).
+
+## Petit drone largué (isep_mini)
+
+Un petit quad (ArduCopter) voyage dans le cône sous le fuselage, une soute ouverte vers le
+bas, et isep_vtol le largue en stationnaire (voir [décision 0004](decisions/0004-largage-petit-drone.md)).
+
+```
+config/isep_mini.yaml --+
+                         +--> scripts/generate_model.py --> models/isep_mini/model.sdf
+config/isep_vtol.yaml ---+   (section payload)         --> pose d'isep_mini dans worlds/isep_runway.sdf
+                                                        --> liaison DetachableJoint dans isep_vtol/model.sdf
+```
+
+- **Taille.** Le script vérifie que le petit drone, hélices comprises et gonflé de
+  `payload.margin_mm`, ne touche aucune paroi du STL d'isep_vtol, et que le couloir sous lui est
+  dégagé jusque sous l'avion (il peut sortir par le bas). Sinon, il **refuse de générer**. Le cône
+  du STL actuel fait environ 180 mm de diamètre à la base, 100 mm au plafond plat, 100 mm de haut,
+  axe à 150 mm du nez : avec 2 mm de marge, une enveloppe carrée de 111 x 111 x 20 mm au plus
+  (100 x 100 x 40 ou 89 x 89 x 60 mm). Le gabarit provisoire (quad 2", 101 x 101 x 22 mm) laisse
+  4 mm de jeu.
+- **Son STL.** Le déposer dans `models/isep_mini/meshes/`, puis renseigner `mesh` dans
+  `isep_mini.yaml` (fichier, origine, rotation) : voir `models/isep_mini/meshes/README.md`.
+  Sans STL, le drone est dessiné en formes simples.
+- **Masse.** `mass.total_kg` d'isep_vtol (4,3 kg) inclut le petit drone (70 g pour le gabarit) :
+  le CG visé est celui du drone chargé. Après largage, le CG bouge de moins de 2 mm.
+- **Collisions.** Les boîtes de collision d'isep_vtol sont évidées sur la soute et sur toute la
+  hauteur en dessous : le petit drone sort par le bas sans rien toucher.
+- **Verrou.** `SERVO13` (fonction 0, 1100 fermé, 1900 ouvert), commandé par `DO_SET_SERVO`.
 
 ## Hypothèses à confirmer
 
@@ -45,6 +74,9 @@ Les positions de `isep_vtol.yaml` se lisent directement dans Fusion (Inspecter >
 | Hélice arrière / empennage | en VTOL, le disque de 10" passe ~2 cm derrière et ~4 cm sous le bord de fuite du V (en croisière, il est 20 cm derrière) | risque de contact ou de perturbation | vérifier dans Fusion avec le moteur suspendu |
 | Courant moteur | ESC 40 A | une 3115 sur 6S en 10" peut dépasser 40 A à pleins gaz | banc d'essai, à pleins gaz |
 | Train d'atterrissage | 4 points fictifs 40 mm sous le fuselage | contact au sol en simulation | à dessiner dans la CAO |
+| Verrou de la soute | aucun dans le STL : le cône est ouvert en bas | retenir le petit drone jusqu'au largage | dessiner le verrou (SERVO13) dans la CAO |
+| Petit drone | gabarit quad 2", 70 g, 0,6 N par moteur ; gains de lacet réduits (`isep_mini_gz.param`) | taille, poussée, inerties, réglage | son STL, sa fiche technique, puis AUTOTUNE |
+| Masse au décollage | 4,3 kg, dont 250 g prévus pour le second drone au dimensionnement | avec un petit drone de 70 g, environ 4,1 kg | pesée |
 
 ## Limites connues
 

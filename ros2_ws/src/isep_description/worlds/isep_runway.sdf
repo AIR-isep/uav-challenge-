@@ -65,6 +65,15 @@
       </link>
     </model>
 
+    <!-- Petit drone dans le ventre d'isep_vtol, retenu par la liaison DetachableJoint
+         d'isep_vtol jusqu'au largage. Déclaré AVANT isep_vtol pour exister quand la
+         liaison se crée. Pose écrite par generate_model.py (pose d'isep_vtol
+         + payload.pos_mm) : ne pas la modifier à la main. -->
+    <include>
+      <uri>model://isep_mini</uri>
+      <pose>0.05 0 0.073 0 0 0</pose>
+    </include>
+
     <include>
       <uri>model://isep_vtol</uri>
       <pose>0 0 0.16 0 0 0</pose>

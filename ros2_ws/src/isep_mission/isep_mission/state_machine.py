@@ -7,6 +7,9 @@ Déroulé nominal :
   IDLE --(ordre de départ)--> UPLOAD_MISSION --(mission acceptée)--> ARMING
   ARMING --(mode AUTO + armé)--> MISSION --(posé + désarmé)--> DONE
   MISSION --(cible vue)--> TARGET_FOUND --(largage demandé)--> MISSION
+En MISSION ou TARGET_FOUND, le petit drone (soute ventrale) est largué une seule fois,
+quand le drone repasse en stationnaire après un vol en avion : état VTOL « MC », assez
+haut, vitesses horizontale et verticale faibles pendant release_stable_s.
 Toute reprise de main par un failsafe d'ArduPilot (RTL, QRTL, QLAND...) pendant
 la mission fait passer en FAILSAFE : le nœud n'envoie alors plus aucun ordre.
 """
@@ -30,6 +33,10 @@ class State(str, Enum):
 # Modes ArduPlane qui signalent qu'un failsafe a pris la main
 FAILSAFE_MODES = frozenset({"RTL", "QRTL", "QLAND", "LOITER_TO_QLAND"})
 
+# MAV_VTOL_STATE (ExtendedState.vtol_state)
+VTOL_STATE_MC = 3   # multirotor : stationnaire
+VTOL_STATE_FW = 4   # avion
+
 
 @dataclass
 class Inputs:
@@ -42,6 +49,10 @@ class Inputs:
     mission_upload_ok: bool | None = None   # résultat du dernier envoi, None si en cours
     target_detected: bool = False
     target_confidence: float = 0.0
+    vtol_state: int = 0             # ExtendedState.vtol_state (VTOL_STATE_MC, VTOL_STATE_FW...)
+    rel_alt_m: float = 0.0          # hauteur au-dessus du point de départ
+    speed_h_ms: float = 0.0         # vitesse sol horizontale
+    speed_v_ms: float = 0.0         # vitesse verticale (+ vers le haut)
 
 
 @dataclass
@@ -51,6 +62,12 @@ class Config:
     upload_timeout_s: float = 15.0
     target_min_confidence: float = 0.6
     drop_enabled: bool = True
+    # largage du petit drone en stationnaire
+    release_enabled: bool = True
+    release_min_alt_m: float = 10.0
+    release_max_speed_h_ms: float = 1.0
+    release_max_speed_v_ms: float = 0.5
+    release_stable_s: float = 3.0
 
 
 @dataclass
@@ -63,6 +80,9 @@ class MissionStateMachine:
     _attempts: int = 0
     _dropped: bool = False
     _was_airborne: bool = False
+    released: bool = False          # petit drone largué
+    _seen_fixed_wing: bool = False
+    _hover_since: float | None = None
 
     # ------------------------------------------------------------------
     def _go(self, state: State, now: float, detail: str, actions: list):
@@ -72,7 +92,8 @@ class MissionStateMachine:
 
     def step(self, i: Inputs) -> list[tuple]:
         """Fait avancer la machine d'un pas. Renvoie la liste des actions à exécuter :
-        ("upload_mission",), ("set_mode", "AUTO"), ("arm", True), ("drop",), ("log", texte)."""
+        ("upload_mission",), ("set_mode", "AUTO"), ("arm", True), ("drop",), ("release_mini",),
+        ("log", texte)."""
         a: list[tuple] = []
         s = self.state
 
@@ -126,9 +147,33 @@ class MissionStateMachine:
                     a.append(("drop",))
             elif s == State.TARGET_FOUND and not i.target_detected:
                 self._go(State.MISSION, i.now, "cible hors champ, mission poursuivie", a)
+            if self.state in (State.MISSION, State.TARGET_FOUND):
+                self._check_release(i, a)
 
         elif s == State.FAILSAFE:
             if i.landed and not i.armed:
                 self._go(State.DONE, i.now, "posé après failsafe", a)
 
         return a
+
+    def _check_release(self, i: Inputs, a: list):
+        """Largage du petit drone : stationnaire stable, après un passage en avion."""
+        c = self.config
+        if not c.release_enabled or self.released:
+            return
+        if i.vtol_state == VTOL_STATE_FW and not i.landed:
+            self._seen_fixed_wing = True
+        hovering = (self._seen_fixed_wing and not i.landed and i.vtol_state == VTOL_STATE_MC
+                    and i.rel_alt_m >= c.release_min_alt_m
+                    and i.speed_h_ms <= c.release_max_speed_h_ms
+                    and abs(i.speed_v_ms) <= c.release_max_speed_v_ms)
+        if not hovering:
+            self._hover_since = None
+            return
+        if self._hover_since is None:
+            self._hover_since = i.now
+        if i.now - self._hover_since >= c.release_stable_s:
+            self.released = True
+            self.detail = f"petit drone largué en stationnaire à {i.rel_alt_m:.0f} m"
+            a.append(("release_mini",))
+            a.append(("log", self.detail))

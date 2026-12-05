@@ -1,12 +1,18 @@
 """Nœud ROS 2 de mission : relie la machine à états à ArduPilot via MAVROS.
 
-Entrées : /mavros/state, /mavros/extended_state, /isep/target, service /isep/start
+Entrées : /mavros/state, /mavros/extended_state, /mavros/global_position/rel_alt,
+          /mavros/local_position/velocity_local, /isep/target, service /isep/start
 Sorties : /isep/mission_state, services MAVROS (mission/push, set_mode, cmd/arming, cmd/command)
 """
 from __future__ import annotations
 
+import math
+
 import rclpy
+from geometry_msgs.msg import TwistStamped
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from std_msgs.msg import Float64
 from std_srvs.srv import Trigger
 from mavros_msgs.msg import ExtendedState, State as MavState, Waypoint
 from mavros_msgs.srv import CommandBool, CommandLong, SetMode, WaypointPush
@@ -26,22 +32,38 @@ class MissionNode(Node):
         self.declare_parameter("drop_pwm", 1900)
         self.declare_parameter("drop_enabled", True)
         self.declare_parameter("target_min_confidence", 0.6)
+        # largage du petit drone (soute ventrale) en stationnaire
+        self.declare_parameter("release_enabled", True)
+        self.declare_parameter("release_servo", 13)
+        self.declare_parameter("release_pwm", 1900)
+        self.declare_parameter("release_min_alt_m", 10.0)
+        self.declare_parameter("release_stable_s", 3.0)
         self.declare_parameter("mavros_ns", "/mavros")
 
         ns = self.get_parameter("mavros_ns").value
         cfg = Config(
             drop_enabled=self.get_parameter("drop_enabled").value,
             target_min_confidence=self.get_parameter("target_min_confidence").value,
+            release_enabled=self.get_parameter("release_enabled").value,
+            release_min_alt_m=self.get_parameter("release_min_alt_m").value,
+            release_stable_s=self.get_parameter("release_stable_s").value,
         )
         self.sm = MissionStateMachine(config=cfg)
         self.mav = MavState()
         self.landed = True
+        self.vtol_state = ExtendedState.VTOL_STATE_UNDEFINED
+        self.rel_alt = 0.0
+        self.speed_h = 0.0
+        self.speed_v = 0.0
         self.target = Target()
         self.start_requested = False
         self.upload_ok = None
 
         self.create_subscription(MavState, f"{ns}/state", self._on_state, 10)
         self.create_subscription(ExtendedState, f"{ns}/extended_state", self._on_ext, 10)
+        self.create_subscription(Float64, f"{ns}/global_position/rel_alt", self._on_rel_alt, qos_profile_sensor_data)
+        self.create_subscription(TwistStamped, f"{ns}/local_position/velocity_local", self._on_vel,
+                                 qos_profile_sensor_data)
         self.create_subscription(Target, "/isep/target", self._on_target, 10)
         self.pub = self.create_publisher(MissionState, "/isep/mission_state", 10)
         self.create_service(Trigger, "/isep/start", self._on_start)
@@ -60,6 +82,15 @@ class MissionNode(Node):
 
     def _on_ext(self, msg):
         self.landed = msg.landed_state == ExtendedState.LANDED_STATE_ON_GROUND
+        self.vtol_state = msg.vtol_state
+
+    def _on_rel_alt(self, msg):
+        self.rel_alt = msg.data
+
+    def _on_vel(self, msg):
+        v = msg.twist.linear     # repère ENU
+        self.speed_h = math.hypot(v.x, v.y)
+        self.speed_v = v.z
 
     def _on_target(self, msg):
         self.target = msg
@@ -77,7 +108,8 @@ class MissionNode(Node):
             now=now, connected=self.mav.connected, armed=self.mav.armed, mode=self.mav.mode,
             landed=self.landed, start_requested=self.start_requested,
             mission_upload_ok=self.upload_ok, target_detected=self.target.detected,
-            target_confidence=self.target.confidence,
+            target_confidence=self.target.confidence, vtol_state=self.vtol_state,
+            rel_alt_m=self.rel_alt, speed_h_ms=self.speed_h, speed_v_ms=self.speed_v,
         )
         self.start_requested = False
         for action in self.sm.step(inputs):
@@ -103,6 +135,11 @@ class MissionNode(Node):
                                       param1=float(self.get_parameter("drop_servo").value),
                                       param2=float(self.get_parameter("drop_pwm").value))
             self._call(self.cli_cmd, req, "largage")
+        elif kind == "release_mini":
+            req = CommandLong.Request(command=MAV_CMD_DO_SET_SERVO,
+                                      param1=float(self.get_parameter("release_servo").value),
+                                      param2=float(self.get_parameter("release_pwm").value))
+            self._call(self.cli_cmd, req, "largage du petit drone")
 
     def _upload_mission(self):
         self.upload_ok = None

@@ -1,4 +1,4 @@
-from isep_mission.state_machine import Inputs, MissionStateMachine, State
+from isep_mission.state_machine import VTOL_STATE_FW, VTOL_STATE_MC, Config, Inputs, MissionStateMachine, State
 
 
 def kinds(actions):
@@ -103,3 +103,58 @@ def test_link_lost_before_takeoff_aborts():
     sm.step(Inputs(now=0, connected=True, start_requested=True))
     sm.step(Inputs(now=1, connected=False))
     assert sm.state == State.ABORTED
+
+
+# --- largage du petit drone en stationnaire -----------------------------------
+
+
+def fly(sm, t, vtol, alt=20.0, vh=0.0, vz=0.0, mode="AUTO"):
+    return sm.step(Inputs(now=t, connected=True, armed=True, mode=mode, landed=False,
+                          vtol_state=vtol, rel_alt_m=alt, speed_h_ms=vh, speed_v_ms=vz))
+
+
+def test_release_after_cruise_once_hover_is_stable():
+    sm = MissionStateMachine()
+    run_to_mission(sm)
+    fly(sm, 10, VTOL_STATE_FW, vh=17.0)
+    assert "release_mini" not in kinds(fly(sm, 20, VTOL_STATE_MC, vh=0.3))   # début du stationnaire
+    assert "release_mini" not in kinds(fly(sm, 22, VTOL_STATE_MC, vh=0.3))   # 2 s < 3 s
+    a = fly(sm, 23.2, VTOL_STATE_MC, vh=0.3, vz=0.2)
+    assert kinds(a).count("release_mini") == 1 and sm.released
+    assert sm.state == State.MISSION
+    assert "release_mini" not in kinds(fly(sm, 40, VTOL_STATE_MC))           # une seule fois
+
+
+def test_no_release_during_vertical_takeoff():
+    sm = MissionStateMachine()
+    run_to_mission(sm)
+    for t in range(10, 40):                 # stationnaire sans être passé en avion
+        assert "release_mini" not in kinds(fly(sm, t, VTOL_STATE_MC))
+
+
+def test_release_waits_for_low_speed_altitude_and_resets_timer():
+    sm = MissionStateMachine()
+    run_to_mission(sm)
+    fly(sm, 10, VTOL_STATE_FW, vh=17.0)
+    fly(sm, 20, VTOL_STATE_MC, vh=0.2)
+    fly(sm, 22, VTOL_STATE_MC, vh=3.0)                       # dérive : chrono remis à zéro
+    assert "release_mini" not in kinds(fly(sm, 24, VTOL_STATE_MC, vh=0.2))
+    assert "release_mini" not in kinds(fly(sm, 30, VTOL_STATE_MC, vz=-1.5))  # descente
+    assert "release_mini" not in kinds(fly(sm, 40, VTOL_STATE_MC, alt=5.0))  # trop bas
+    fly(sm, 50, VTOL_STATE_MC)
+    assert "release_mini" in kinds(fly(sm, 53, VTOL_STATE_MC))
+
+
+def test_no_release_in_failsafe_or_when_disabled():
+    sm = MissionStateMachine()
+    run_to_mission(sm)
+    fly(sm, 10, VTOL_STATE_FW, vh=17.0)
+    fly(sm, 20, VTOL_STATE_MC, mode="QRTL")
+    assert sm.state == State.FAILSAFE
+    assert fly(sm, 30, VTOL_STATE_MC, mode="QRTL") == []
+
+    sm = MissionStateMachine(config=Config(release_enabled=False))
+    run_to_mission(sm)
+    fly(sm, 10, VTOL_STATE_FW, vh=17.0)
+    fly(sm, 20, VTOL_STATE_MC)
+    assert "release_mini" not in kinds(fly(sm, 30, VTOL_STATE_MC))

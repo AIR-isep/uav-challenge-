@@ -17,5 +17,8 @@ setup(
     description="Machine à états de mission du drone isep_vtol",
     license="MIT",
     tests_require=["pytest"],
-    entry_points={"console_scripts": ["mission_node = isep_mission.mission_node:main"]},
+    entry_points={"console_scripts": [
+        "mission_node = isep_mission.mission_node:main",
+        "release_sim_bridge = isep_mission.release_sim_bridge:main",
+    ]},
 )

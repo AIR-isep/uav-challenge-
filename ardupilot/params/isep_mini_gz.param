@@ -1,0 +1,47 @@
+# =============================================================================
+# isep_mini (petit drone largué par isep_vtol) en simulation Gazebo, ArduCopter.
+# À charger APRÈS default_params/copter.parm.
+# Instance SITL 1 : -I1 (JSON 9012, MAVLink tcp:5770), modèle config/isep_mini.yaml.
+#
+# Largage : le petit drone est armé AU SOL en mode THROW, moteurs arrêtés, dans la
+# soute. Quand isep_vtol ouvre la soute en stationnaire, la chute libre est détectée,
+# les moteurs démarrent, le drone se stabilise et tient sa position (il reste en THROW).
+# Mesuré en simulation (largage à 17 m, gabarit quad 2") : voir docs/simulation.md.
+#   ros2_ws/src/isep_bringup/scripts/mini_throw_ready.py (mode THROW + armement, avant le décollage)
+# =============================================================================
+
+MAV_SYSID        2       # SYSID_THISMAV avant ArduPilot 4.7
+FRAME_CLASS      1       # quad
+FRAME_TYPE       1       # X, ordre des moteurs dans config/isep_mini.yaml
+
+# --- Sorties moteur : identiques aux bornes du plugin (1100 à 1900) ---
+MOT_PWM_MIN      1100
+MOT_PWM_MAX      1900
+MOT_SPIN_ARM     0.10
+MOT_SPIN_MIN     0.15
+MOT_THST_EXPO    0.65    # comme l'Iris simulé (poussée LiftDrag ~ carré de la commande)
+MOT_THST_HOVER   0.45    # 70 g sur 4 x 0,6 N max ; appris ensuite (MOT_HOVER_LEARN 2)
+MOT_HOVER_LEARN  2
+
+# --- Lacet : gains de copter.parm (P 0,3 / I 0,02) divisés par ~3,3. En simulation, le couple
+# de lacet vient surtout de l'accélération des hélices ; rapporté à l'inertie, il est ~3 fois
+# plus fort sur ce gabarit que sur un quad 2,5" : avec P 0,3, oscillation à ±400 °/s. ---
+ATC_RAT_YAW_P    0.09
+ATC_RAT_YAW_I    0.006
+
+# --- Largage depuis isep_vtol (mode THROW, type « Drop ») ---
+THROW_TYPE       1       # chute : détection d'une vitesse verticale vers le bas
+THROW_MOT_START  0       # moteurs arrêtés tant que le drone est en soute
+THROW_NEXTMODE   18      # rester en THROW : son freinage est vif. En GUIDED (4), la consigne
+                         # repart de la vitesse de chute : 10 m perdus en simulation
+THROW_ALT_MIN    5       # pas de détection sous 5 m (au sol, au décollage)
+THROW_ALT_DCSND  1       # descente de dégagement sous isep_vtol après la reprise
+
+# --- Batterie simulée : 2S 300 mAh (gabarit quad 2") ---
+SIM_BATT_VOLTAGE 8.4
+SIM_BATT_CAP_AH  0.3
+BATT_CAPACITY    300
+MOT_BAT_VOLT_MAX 8.4
+MOT_BAT_VOLT_MIN 6.6
+BATT_LOW_VOLT    7.0
+BATT_CRT_VOLT    6.6

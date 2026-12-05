@@ -121,6 +121,27 @@ landing_points_mm:
   - [100.0, 330.0, -40.0]
   - [-100.0, 330.0, -40.0]
 
+# -----------------------------------------------------------------------------
+# Petit drone transporté dans le cône sous le fuselage (soute ouverte vers le bas),
+# largué en stationnaire. Son modèle : config/isep_mini.yaml.
+# Le script vérifie que le petit drone, hélices comprises, ne touche aucune paroi du
+# STL avec la marge demandée et peut sortir par le bas, place isep_mini dans
+# worlds/isep_runway.sdf et évide les boîtes de collision sur toute la hauteur sous
+# le drone (couloir de largage).
+# La masse totale ci-dessus INCLUT le petit drone : le CG visé est celui du drone
+# chargé ; le script affiche son déplacement après largage.
+# -----------------------------------------------------------------------------
+payload:
+  enabled: true
+  model: isep_mini
+  pos_mm: [0.0, 150.0, 13.0]      # centre du petit drone, repère Fusion (axe du cône)
+  margin_mm: 2                    # jeu minimal entre l'enveloppe et la coque
+  release:
+    servo: 13                     # SERVO13 : verrou de soute (DO_SET_SERVO)
+    pwm_closed: 1100
+    pwm_open: 1900
+    detach_topic: /isep_vtol/release/detach   # topic Gazebo qui libère le petit drone
+
 collision_boxes_mm:               # [centre X, Y, Z], [taille X, Y, Z] dans le repère Fusion
   fuselage: [[0.0, 310.0, 95.0], [140.0, 620.0, 190.0]]
   wing: [[0.0, 380.0, 60.0], [1600.0, 250.0, 30.0]]

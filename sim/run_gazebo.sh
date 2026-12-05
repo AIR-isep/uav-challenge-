@@ -6,6 +6,11 @@
 #   sim/run_gazebo.sh                       # Gazebo + SITL + MAVProxy
 #   GCS_IP=192.168.1.42 sim/run_gazebo.sh   # + télémétrie vers le portable
 #   HEADLESS=1 sim/run_gazebo.sh            # sans fenêtre Gazebo (serveur seul)
+#   MINI=0 sim/run_gazebo.sh                # sans le SITL du petit drone (il reste dans la soute)
+#
+# Petit drone (isep_mini) : SITL ArduCopter -I1 en arrière-plan, armé en mode THROW.
+# Sans ROS, le largage se commande à la main dans Gazebo :
+#   gz topic -t /isep_vtol/release/detach -m gz.msgs.Empty -p " "
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ARDUPILOT_HOME="${ARDUPILOT_HOME:-$HOME/ardupilot}"
@@ -33,6 +38,16 @@ if [[ -n "${GCS_IP:-}" ]]; then OUT_ARGS+=(--out "udp:${GCS_IP}:14550"); fi
 WORK="$HOME/.isep_sitl"
 mkdir -p "$WORK/scripts"
 cp "$REPO/ardupilot/scripts/generated/isep_vtol_motors.lua" "$WORK/scripts/"
+
+if [[ "${MINI:-1}" == "1" ]]; then
+  MINI_WORK="$HOME/.isep_sitl_mini"
+  mkdir -p "$MINI_WORK"
+  (cd "$MINI_WORK" && "$ARDUPILOT_HOME/build/sitl/bin/arducopter" --model JSON --speedup 1 --slave 0 -w -I1     --defaults "$ARDUPILOT_HOME/Tools/autotest/default_params/copter.parm,$P/isep_mini_gz.param"     --serial0 tcp:0 --sim-address=127.0.0.1 --home -35.363262,149.165237,584,0 > "$MINI_WORK/sitl.log" 2>&1) &
+  MINI_PID=$!
+  python3 "$REPO/ros2_ws/src/isep_bringup/scripts/mini_throw_ready.py" > "$MINI_WORK/ready.log" 2>&1 &
+  trap 'kill $GZ_PID $MINI_PID 2>/dev/null || true; pkill -f "arducopter.*-I1" || true' EXIT
+  echo "petit drone : SITL -I1 (journal $MINI_WORK/sitl.log), MAVLink tcp:127.0.0.1:5772"
+fi
 
 cd "$ARDUPILOT_HOME"
 # -w : on repart toujours des fichiers .param (pas de réglages restés en mémoire)

@@ -24,3 +24,9 @@
   ros_type_name: sensor_msgs/msg/LaserScan
   gz_type_name: gz.msgs.LaserScan
   direction: GZ_TO_ROS
+# Largage du petit drone : publié par release_sim_bridge, reçu par DetachableJoint d'isep_vtol
+- ros_topic_name: /isep_vtol/release/detach
+  gz_topic_name: /isep_vtol/release/detach
+  ros_type_name: std_msgs/msg/Empty
+  gz_type_name: gz.msgs.Empty
+  direction: ROS_TO_GZ

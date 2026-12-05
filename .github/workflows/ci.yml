@@ -16,12 +16,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pyyaml pytest numpy opencv-python-headless
-      - name: Le modèle généré est à jour avec config/isep_vtol.yaml
+      - name: Les modèles générés sont à jour avec config/isep_vtol.yaml et isep_mini.yaml
         run: |
           python3 ros2_ws/src/isep_description/scripts/generate_model.py
-          git diff --exit-code -- ros2_ws/src/isep_description/models ardupilot/params/generated ardupilot/scripts/generated
+          git diff --exit-code -- ros2_ws/src/isep_description/models ros2_ws/src/isep_description/worlds ardupilot/params/generated ardupilot/scripts/generated
+          test -z "$(git status --porcelain -- ros2_ws/src/isep_description/models)"
       - name: SDF bien formé
-        run: python3 -c "import xml.dom.minidom as m; m.parse('ros2_ws/src/isep_description/models/isep_vtol/model.sdf'); m.parse('ros2_ws/src/isep_description/worlds/isep_runway.sdf')"
+        run: |
+          for f in ros2_ws/src/isep_description/models/*/model.sdf ros2_ws/src/isep_description/worlds/*.sdf; do
+            python3 -c "import sys, xml.dom.minidom as m; m.parse(sys.argv[1])" "$f"
+          done
       - name: Tests unitaires
         run: |
           PYTHONPATH=ros2_ws/src/isep_mission pytest -q ros2_ws/src/isep_mission/test
