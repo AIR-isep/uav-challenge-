@@ -9,7 +9,7 @@ Liaisons :
   SITL SERIAL0 tcp:5760 -> MAVROS (qui relaie vers la station sol si gcs_ip est donné)
   SITL SERIAL1 tcp:5762 -> libre pour MAVProxy : mavproxy.py --master tcp:127.0.0.1:5762
 Petit drone (isep_mini, ArduCopter -I1, JSON 9012) :
-  SERIAL0 tcp:5770 -> mini_throw_ready.py (mode THROW + armement), puis libre
+  SERIAL0 tcp:5770 -> mini_throw_ready.py (mode THROW, désarmé), puis isep_mission (armement au largage)
   SERIAL1 tcp:5772 -> libre pour MAVProxy
   largage : SERVO13 d'ArduPlane -> release_sim_bridge -> DetachableJoint d'isep_vtol
 """
@@ -25,6 +25,7 @@ from launch.launch_description_sources import AnyLaunchDescriptionSource, Python
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
+MINI_URL = "tcp:127.0.0.1:5770"               # SERIAL0 du SITL du petit drone (-I1)
 HOME = (-35.363262, 149.165237, 584.0, 0.0)   # identique au monde isep_runway
 
 
@@ -91,7 +92,7 @@ def setup(context):
         actions.append(TimerAction(period=3.0, actions=[
             ExecuteProcess(cmd=mini_cmd, cwd=str(mini_dir), output="screen", name="arducopter_mini_sitl")]))
         actions.append(TimerAction(period=8.0, actions=[
-            ExecuteProcess(cmd=["python3", str(bringup / "scripts" / "mini_throw_ready.py")],
+            ExecuteProcess(cmd=["python3", str(bringup / "scripts" / "mini_throw_ready.py"), "--no-arm"],
                            output="screen", name="mini_throw_ready")]))
         actions.append(Node(package="isep_mission", executable="release_sim_bridge",
                             parameters=[sim_time], output="screen"))
@@ -116,7 +117,9 @@ def setup(context):
     if _truthy(lc["mission"]):
         mission_file = lc["mission_file"] or str(bringup / "ardupilot" / "missions" / "01_trajectoire_A.waypoints")
         actions.append(Node(package="isep_mission", executable="mission_node", output="screen",
-                            parameters=[sim_time, {"mission_file": mission_file}]))
+                            parameters=[sim_time, {"mission_file": mission_file,
+                                                         "mini_url": MINI_URL if _truthy(lc["mini"]) else "",
+                                                         "mini_arm_script": str(bringup / "scripts" / "mini_throw_ready.py")}]))
     return actions
 
 

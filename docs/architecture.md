@@ -31,7 +31,7 @@ identiques, seul le fichier de lancement change (`sim.launch.py` ou `real.launch
 | `/isep_vtol/camera/image` | sensor_msgs/Image | Gazebo (pont) ou pilote caméra | target_detector |
 | `/isep_vtol/lidar/scan` | sensor_msgs/LaserScan | Gazebo (pont) ou RPLidar | (cartographie, à venir) |
 | `/isep_vtol/rangefinder` | sensor_msgs/LaserScan | Gazebo (pont) | rangefinder_bridge |
-| `/mavros/distance_sensor/rangefinder_sub` | sensor_msgs/Range | rangefinder_bridge ou pilote radar | MAVROS -> ArduPilot |
+| `/mavros/rangefinder_sub` | sensor_msgs/Range | rangefinder_bridge ou pilote radar | MAVROS -> ArduPilot |
 | `/isep/target` | isep_interfaces/Target | target_detector | mission_node |
 | `/isep/mission_state` | isep_interfaces/MissionState | mission_node | station sol, rosbag |
 | `/isep/start` | std_srvs/Trigger | opérateur | mission_node |

@@ -29,7 +29,7 @@ class RangefinderBridge(Node):
     def __init__(self):
         super().__init__("rangefinder_bridge")
         self.declare_parameter("input_topic", "/isep_vtol/rangefinder")
-        self.declare_parameter("output_topic", "/mavros/distance_sensor/rangefinder_sub")
+        self.declare_parameter("output_topic", "/mavros/rangefinder_sub")
         self.pub = self.create_publisher(Range, self.get_parameter("output_topic").value, 10)
         self.create_subscription(LaserScan, self.get_parameter("input_topic").value,
                                  lambda m: self.pub.publish(scan_to_range(m)), qos_profile_sensor_data)

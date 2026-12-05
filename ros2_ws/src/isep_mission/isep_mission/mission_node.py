@@ -7,6 +7,8 @@ Sorties : /isep/mission_state, services MAVROS (mission/push, set_mode, cmd/armi
 from __future__ import annotations
 
 import math
+import subprocess
+import threading
 
 import rclpy
 from geometry_msgs.msg import TwistStamped
@@ -15,13 +17,18 @@ from rclpy.qos import qos_profile_sensor_data
 from std_msgs.msg import Float64
 from std_srvs.srv import Trigger
 from mavros_msgs.msg import ExtendedState, State as MavState, Waypoint
-from mavros_msgs.srv import CommandBool, CommandLong, SetMode, WaypointPush
+from mavros_msgs.srv import CommandBool, CommandLong, MessageInterval, SetMode, WaypointPush
 
 from isep_interfaces.msg import MissionState, Target
 from isep_mission.state_machine import Config, Inputs, MissionStateMachine
 from isep_mission.wpl import load_wpl
 
 MAV_CMD_DO_SET_SERVO = 183
+# ArduPlane n'envoie EXTENDED_SYS_STATE (vtol_state, landed_state) dans aucun flux par défaut :
+# sans lui, vtol_state reste UNDEFINED et le petit drone n'est jamais largué.
+MSG_EXTENDED_SYS_STATE = 245
+MINI_ARM_TIMEOUT_S = 15.0
+EXTENDED_STATE_RATE_HZ = 5.0
 
 
 class MissionNode(Node):
@@ -38,6 +45,10 @@ class MissionNode(Node):
         self.declare_parameter("release_pwm", 1900)
         self.declare_parameter("release_min_alt_m", 10.0)
         self.declare_parameter("release_stable_s", 3.0)
+        # liaison MAVLink vers le petit drone : s'il est donné, le petit drone (désarmé en soute)
+        # est mis en THROW et armé AVANT l'ouverture de la soute ; sinon la soute s'ouvre directement
+        self.declare_parameter("mini_url", "")
+        self.declare_parameter("mini_arm_script", "")
         self.declare_parameter("mavros_ns", "/mavros")
 
         ns = self.get_parameter("mavros_ns").value
@@ -58,6 +69,9 @@ class MissionNode(Node):
         self.target = Target()
         self.start_requested = False
         self.upload_ok = None
+        self.ext_state_requested = False   # demande envoyée et acceptée
+        self._open_bay = False             # posé par le fil d'armement du petit drone
+        self._ext_state_pending = False
 
         self.create_subscription(MavState, f"{ns}/state", self._on_state, 10)
         self.create_subscription(ExtendedState, f"{ns}/extended_state", self._on_ext, 10)
@@ -72,6 +86,7 @@ class MissionNode(Node):
         self.cli_mode = self.create_client(SetMode, f"{ns}/set_mode")
         self.cli_arm = self.create_client(CommandBool, f"{ns}/cmd/arming")
         self.cli_cmd = self.create_client(CommandLong, f"{ns}/cmd/command")
+        self.cli_interval = self.create_client(MessageInterval, f"{ns}/set_message_interval")
 
         self.create_timer(0.2, self._tick)
         self.get_logger().info("prêt ; lancer la mission avec : ros2 service call /isep/start std_srvs/srv/Trigger")
@@ -103,6 +118,11 @@ class MissionNode(Node):
 
     # --- boucle --------------------------------------------------------
     def _tick(self):
+        if self._open_bay:
+            self._open_bay = False
+            self._send_release_servo()
+        if self.mav.connected and not self.ext_state_requested:
+            self._request_extended_state()
         now = self.get_clock().now().nanoseconds * 1e-9
         inputs = Inputs(
             now=now, connected=self.mav.connected, armed=self.mav.armed, mode=self.mav.mode,
@@ -136,10 +156,53 @@ class MissionNode(Node):
                                       param2=float(self.get_parameter("drop_pwm").value))
             self._call(self.cli_cmd, req, "largage")
         elif kind == "release_mini":
-            req = CommandLong.Request(command=MAV_CMD_DO_SET_SERVO,
-                                      param1=float(self.get_parameter("release_servo").value),
-                                      param2=float(self.get_parameter("release_pwm").value))
-            self._call(self.cli_cmd, req, "largage du petit drone")
+            url = self.get_parameter("mini_url").value
+            if url:
+                threading.Thread(target=self._arm_mini, args=(url,), daemon=True).start()
+            else:
+                self._send_release_servo()
+
+    def _send_release_servo(self):
+        req = CommandLong.Request(command=MAV_CMD_DO_SET_SERVO,
+                                  param1=float(self.get_parameter("release_servo").value),
+                                  param2=float(self.get_parameter("release_pwm").value))
+        self._call(self.cli_cmd, req, "largage du petit drone")
+        self.get_logger().info("soute ouverte")
+
+    def _arm_mini(self, url: str):
+        """Fil séparé : petit drone en THROW et armé (moteurs arrêtés), puis ouverture de la soute.
+
+        L'armement passe par mini_throw_ready.py, lancé avec le python3 du PATH (celui du venv
+        ArduPilot, qui a pymavlink ; le python des nœuds ROS ne l'a pas)."""
+        log = self.get_logger()
+        script = self.get_parameter("mini_arm_script").value
+        cmd = ["python3", script, "--master", url, "--timeout", str(MINI_ARM_TIMEOUT_S)]
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=MINI_ARM_TIMEOUT_S + 40)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            log.error(f"armement du petit drone impossible ({e}) : soute laissée fermée")
+            return
+        for line in (res.stdout + res.stderr).splitlines():
+            log.info(f"petit drone : {line}")
+        if res.returncode != 0:
+            log.error("petit drone non armé en THROW : soute laissée fermée")
+            return
+        self._open_bay = True
+
+    def _request_extended_state(self):
+        if self._ext_state_pending or not self.cli_interval.service_is_ready():
+            return
+        self._ext_state_pending = True
+
+        def done(fut):
+            self._ext_state_pending = False
+            res = fut.result()
+            self.ext_state_requested = bool(res and res.success)
+            if self.ext_state_requested:
+                self.get_logger().info(f"EXTENDED_SYS_STATE demandé à {EXTENDED_STATE_RATE_HZ:g} Hz")
+
+        req = MessageInterval.Request(message_id=MSG_EXTENDED_SYS_STATE, message_rate=EXTENDED_STATE_RATE_HZ)
+        self.cli_interval.call_async(req).add_done_callback(done)
 
     def _upload_mission(self):
         self.upload_ok = None

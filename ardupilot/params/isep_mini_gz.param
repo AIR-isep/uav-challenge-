@@ -3,11 +3,13 @@
 # À charger APRÈS default_params/copter.parm.
 # Instance SITL 1 : -I1 (JSON 9012, MAVLink tcp:5770), modèle config/isep_mini.yaml.
 #
-# Largage : le petit drone est armé AU SOL en mode THROW, moteurs arrêtés, dans la
-# soute. Quand isep_vtol ouvre la soute en stationnaire, la chute libre est détectée,
+# Largage : le petit drone est mis AU SOL en mode THROW, désarmé, point de départ verrouillé.
+# isep_mission l'arme (moteurs arrêtés) juste avant d'ouvrir la soute : armé dès le sol, il
+# détectait une fausse chute quand isep_vtol freine (docs/decisions/0004). Une fois la soute
+# ouverte, la chute libre est détectée,
 # les moteurs démarrent, le drone se stabilise et tient sa position (il reste en THROW).
 # Mesuré en simulation (largage à 17 m, gabarit quad 2") : voir docs/simulation.md.
-#   ros2_ws/src/isep_bringup/scripts/mini_throw_ready.py (mode THROW + armement, avant le décollage)
+#   ros2_ws/src/isep_bringup/scripts/mini_throw_ready.py --no-arm (mode THROW, avant le décollage)
 # =============================================================================
 
 MAV_SYSID        2       # SYSID_THISMAV avant ArduPilot 4.7
