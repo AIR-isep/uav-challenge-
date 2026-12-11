@@ -30,3 +30,14 @@
   ros_type_name: std_msgs/msg/Empty
   gz_type_name: gz.msgs.Empty
   direction: ROS_TO_GZ
+# Petit drone : caméra avant (recherche de la personne) et LiDAR 360° (évitement)
+- ros_topic_name: /isep_mini/camera/image
+  gz_topic_name: /isep_mini/camera/image
+  ros_type_name: sensor_msgs/msg/Image
+  gz_type_name: gz.msgs.Image
+  direction: GZ_TO_ROS
+- ros_topic_name: /isep_mini/lidar/scan
+  gz_topic_name: /isep_mini/lidar/scan
+  ros_type_name: sensor_msgs/msg/LaserScan
+  gz_type_name: gz.msgs.LaserScan
+  direction: GZ_TO_ROS

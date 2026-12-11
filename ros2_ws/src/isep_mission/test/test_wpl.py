@@ -15,7 +15,9 @@ def test_repo_missions_parse():
         assert items[0].command == 16, f"{f.name} : l'élément 0 doit être le point HOME"
         cmds = [it.command for it in items]
         assert 84 in cmds, f"{f.name} : pas de VTOL_TAKEOFF (84)"
-        assert cmds[-1] in (85, 20, 21), f"{f.name} : la mission doit finir par un atterrissage ou un RTL"
+        # 17 (LOITER_UNLIM) : stationnaire sans fin, voulu dans 02_largage_mini (isep_vtol attend
+        # le petit drone) ; le pilote termine par RTL
+        assert cmds[-1] in (85, 20, 21, 17), f"{f.name} : la mission doit finir par un atterrissage, un RTL ou une attente"
         if cmds[-1] == 85 and items[-2].command == 16:
             from math import cos, hypot, radians
             a, b = items[-2], items[-1]

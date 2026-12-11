@@ -50,7 +50,14 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     m = mavutil.mavlink_connection(args.master, source_system=254)
-    hb = m.wait_heartbeat(timeout=30)
+    hb = None
+    deadline_hb = time.time() + 30
+    while time.time() < deadline_hb:
+        hb = m.recv_match(type="HEARTBEAT", blocking=True, timeout=2)
+        if hb is not None and hb.get_srcComponent() == mavutil.mavlink.MAV_COMP_ID_AUTOPILOT1:
+            m.target_system, m.target_component = hb.get_srcSystem(), hb.get_srcComponent()
+            break
+        hb = None
     if hb is None:
         print(f"aucun battement de cœur sur {args.master}", file=sys.stderr)
         return 1
@@ -73,7 +80,10 @@ def main(argv=None):
     last = 0.0
     while time.time() < deadline:
         hb = m.recv_match(type="HEARTBEAT", blocking=True, timeout=2)
-        if hb is None or hb.get_srcSystem() != m.target_system:
+        # seulement l'autopilote : MAVROS, branché sur le même drone, émet aussi des HEARTBEAT
+        # avec le même numéro de système (composant 191, mode 0)
+        if (hb is None or hb.get_srcSystem() != m.target_system
+                or hb.get_srcComponent() != mavutil.mavlink.MAV_COMP_ID_AUTOPILOT1):
             continue
         armed = bool(hb.base_mode & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED)
         if args.no_arm and hb.custom_mode == THROW:

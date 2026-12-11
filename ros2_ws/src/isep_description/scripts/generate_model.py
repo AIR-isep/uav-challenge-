@@ -225,7 +225,7 @@ def build(cfg, payload=None):
         sub(surf, "mu", 0.8)
         sub(surf, "mu2", 0.8)
 
-    _add_sensors(base, cfg, fr)
+    _add_sensors(base, cfg, fr.pos)
 
     # --- IMU (même schéma que les modèles officiels ArduPilot) ---
     imu = sub(model, "link", name="imu_link")
@@ -484,6 +484,8 @@ def build_mini(mini, env):
     pose(col, ((lo + hi) / 2).tolist())
     sub(sub(sub(col, "geometry"), "box"), "size", (hi - lo).tolist())
 
+    _add_sensors(base, mini, lambda p_mm: [v / 1000.0 for v in p_mm])
+
     imu = sub(model, "link", name="imu_link")
     inertial(imu, m_imu, 1e-8, 1e-8, 1e-8)
     s = sub(imu, "sensor", name="imu_sensor", type="imu")
@@ -542,12 +544,14 @@ def place_mini_in_world(world_text, vtol_name, mini_name, offset_gz):
     return world_text[:m.start(2)] + new + world_text[m.end(2):]
 
 
-def _add_sensors(base, cfg, fr):
+def _add_sensors(base, cfg, pos_m):
+    """Caméra et LiDAR décrits dans cfg['sensors'] ; pos_m convertit une position en mm du
+    fichier de config en mètres dans le repère du lien."""
     sens = cfg.get("sensors", {})
     c = sens.get("camera", {})
     if c.get("enabled"):
         s = sub(base, "sensor", name="camera", type="camera")
-        pose(s, fr.pos(c["pos_mm"]), (0.0, math.radians(c["pitch_down_deg"]), 0.0))
+        pose(s, pos_m(c["pos_mm"]), (0.0, math.radians(c["pitch_down_deg"]), 0.0))
         sub(s, "always_on", 1)
         sub(s, "update_rate", c["rate_hz"])
         sub(s, "topic", c["topic"])
@@ -565,7 +569,7 @@ def _add_sensors(base, cfg, fr):
         if not l_.get("enabled"):
             continue
         s = sub(base, "sensor", name=key, type="gpu_lidar")
-        pose(s, fr.pos(l_["pos_mm"]), (0.0, pitch, 0.0))
+        pose(s, pos_m(l_["pos_mm"]), (0.0, pitch, 0.0))
         sub(s, "always_on", 1)
         sub(s, "update_rate", l_["rate_hz"])
         sub(s, "topic", l_["topic"])

@@ -16,7 +16,7 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from std_msgs.msg import Float64
 from std_srvs.srv import Trigger
-from mavros_msgs.msg import ExtendedState, State as MavState, Waypoint
+from mavros_msgs.msg import ExtendedState, State as MavState, StatusText, Waypoint
 from mavros_msgs.srv import CommandBool, CommandLong, MessageInterval, SetMode, WaypointPush
 
 from isep_interfaces.msg import MissionState, Target
@@ -47,6 +47,10 @@ class MissionNode(Node):
         self.declare_parameter("release_stable_s", 3.0)
         # liaison MAVLink vers le petit drone : s'il est donné, le petit drone (désarmé en soute)
         # est mis en THROW et armé AVANT l'ouverture de la soute ; sinon la soute s'ouvre directement
+        # départ automatique, sans /isep/start : quand l'EKF utilise le GPS (message de
+        # l'autopilote « EKF3 IMUx is using GPS »), plus auto_start_delay_s de marge
+        self.declare_parameter("auto_start", False)
+        self.declare_parameter("auto_start_delay_s", 10.0)
         self.declare_parameter("mini_url", "")
         self.declare_parameter("mini_arm_script", "")
         self.declare_parameter("mavros_ns", "/mavros")
@@ -72,6 +76,8 @@ class MissionNode(Node):
         self.ext_state_requested = False   # demande envoyée et acceptée
         self._open_bay = False             # posé par le fil d'armement du petit drone
         self._ext_state_pending = False
+        self._gps_ok_since = None          # temps de la simulation
+        self._auto_started = False
 
         self.create_subscription(MavState, f"{ns}/state", self._on_state, 10)
         self.create_subscription(ExtendedState, f"{ns}/extended_state", self._on_ext, 10)
@@ -79,6 +85,8 @@ class MissionNode(Node):
         self.create_subscription(TwistStamped, f"{ns}/local_position/velocity_local", self._on_vel,
                                  qos_profile_sensor_data)
         self.create_subscription(Target, "/isep/target", self._on_target, 10)
+        self.create_subscription(StatusText, f"{ns}/statustext/recv", self._on_statustext,
+                                 qos_profile_sensor_data)    # MAVROS publie en best effort
         self.pub = self.create_publisher(MissionState, "/isep/mission_state", 10)
         self.create_service(Trigger, "/isep/start", self._on_start)
 
@@ -110,6 +118,13 @@ class MissionNode(Node):
     def _on_target(self, msg):
         self.target = msg
 
+    def _on_statustext(self, msg):
+        if (self.get_parameter("auto_start").value and self._gps_ok_since is None
+                and "is using GPS" in msg.text):
+            self._gps_ok_since = self.get_clock().now().nanoseconds * 1e-9
+            d = self.get_parameter("auto_start_delay_s").value
+            self.get_logger().info(f"EKF sur GPS : départ automatique dans {d:.0f} s")
+
     def _on_start(self, _req, resp):
         self.start_requested = True
         resp.success = True
@@ -124,6 +139,11 @@ class MissionNode(Node):
         if self.mav.connected and not self.ext_state_requested:
             self._request_extended_state()
         now = self.get_clock().now().nanoseconds * 1e-9
+        if (self._gps_ok_since is not None and not self._auto_started and self.mav.connected
+                and now - self._gps_ok_since >= self.get_parameter("auto_start_delay_s").value):
+            self._auto_started = True
+            self.start_requested = True
+            self.get_logger().info("départ automatique")
         inputs = Inputs(
             now=now, connected=self.mav.connected, armed=self.mav.armed, mode=self.mav.mode,
             landed=self.landed, start_requested=self.start_requested,

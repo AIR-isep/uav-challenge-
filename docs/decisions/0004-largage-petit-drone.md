@@ -26,8 +26,8 @@ tiennent depuis 3 s :
 - aucun failsafe n'a pris la main.
 
 La mission `02_largage_mini.waypoints` reprend la trajectoire A (points 2 à 5, en avion), puis
-`DO_VTOL_TRANSITION` vers le stationnaire, `LOITER_TIME` de 30 s à 40 m à mi-chemin entre le point 5
-et la base, et `VTOL_LAND` à la base. Le stationnaire est placé sur le retour vers la base : en
+`DO_VTOL_TRANSITION` vers le stationnaire, et `LOITER_UNLIM` à 40 m à mi-chemin entre le point 5
+et la base : isep_vtol attend le retour du petit drone (décision 0005), le pilote termine par RTL. Le stationnaire est placé sur le retour vers la base : en
 repassant en drone, isep_vtol dépasse son point de 130 à 175 m en freinant. Placé au point 4 de A
 (300 m du départ), ce dépassement sortait de la géofence (`FENCE_RADIUS 300`) et déclenchait un RTL.
 

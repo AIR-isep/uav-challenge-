@@ -38,6 +38,12 @@ identiques, seul le fichier de lancement change (`sim.launch.py` ou `real.launch
 | `/mavros/rc/out` | mavros_msgs/RCOut | MAVROS | release_sim_bridge (simulation) |
 | `/isep_vtol/release/detach` | std_msgs/Empty | release_sim_bridge | Gazebo (pont) : largage du petit drone |
 | `/mavros/state`, `/mavros/extended_state` | mavros_msgs | MAVROS | mission_node |
+| `/isep_mini/camera/image` | sensor_msgs/Image | Gazebo (pont) | person_detector |
+| `/isep_mini/lidar/scan` | sensor_msgs/LaserScan | Gazebo (pont) | proximity_bridge, mini_mission |
+| `/isep_mini/person` | isep_interfaces/Target | person_detector | mini_mission |
+| `/mini/mavros/obstacle/send` | sensor_msgs/LaserScan | proximity_bridge | MAVROS du petit drone -> ArduCopter (filet de sécurité) |
+| `/mini/mavros/setpoint_raw/local`, `.../global` | mavros_msgs | mini_mission | MAVROS du petit drone : vitesses (TRANSIT), positions |
+| `/isep_mini/mission_state` | isep_interfaces/MissionState | mini_mission | station sol, rosbag |
 
 ## Sorties de la carte de vol
 
@@ -61,3 +67,4 @@ Cette table est générée depuis `isep_vtol.yaml` : la source de vérité est
 - [0002 : configuration tilt-tri à lacet vectoriel](decisions/0002-tilt-tri.md)
 - [0003 : modèle généré depuis un fichier YAML](decisions/0003-modele-genere.md)
 - [0004 : largage du petit drone en stationnaire](decisions/0004-largage-petit-drone.md)
+- [0005 : recherche d'une personne par le petit drone](decisions/0005-recherche-petit-drone.md)

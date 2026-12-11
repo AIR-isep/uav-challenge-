@@ -1,0 +1,13 @@
+# Plugins du MAVROS du petit drone (sim.launch.py, espace /mini) : seulement ce que mini_mission
+# et proximity_bridge utilisent. Sans distance_sensor en particulier : ArduCopter renvoie ses
+# mesures de proximité en DISTANCE_SENSOR, que ce plugin rejette en erreur plusieurs fois par seconde.
+/**:
+  ros__parameters:
+    plugin_allowlist:
+      - sys_status          # état, set_mode, set_stream_rate
+      - sys_time
+      - command
+      - global_position     # global, rel_alt
+      - local_position      # velocity_local
+      - setpoint_raw        # consignes GUIDED
+      - obstacle_distance   # LiDAR -> OBSTACLE_DISTANCE

@@ -81,6 +81,7 @@ Après chaque modification de `config/isep_vtol.yaml` : `python3 ros2_ws/src/ise
 | 07 | Suivi par le second drone | SITL ArduCopter `-I1` avec `follower_copter.param` | distance 5 ± 2 m pendant 3 min |
 | 08 | Mission complète | niveau 3, `mission:=true` puis `/isep/start` | tous les états parcourus en moins de 12 min |
 | 09 | Coupure d'urgence | au banc, pas en simulation | coupure en moins de 1 s |
-| 10 | Largage du petit drone | niveau 3, `mission:=true mission_file:=<dépôt>/ardupilot/missions/02_largage_mini.waypoints`, puis `/isep/start` | circuit A, arrêt à mi-chemin du retour, largage à 40 m, retour et atterrissage à la base ; pas de `throw detected` avant l'ouverture ; le petit drone perd moins de 5 m et tient sa position en THROW |
+| 10 | Largage du petit drone | niveau 3, `mission:=true mission_file:=<dépôt>/ardupilot/missions/02_largage_mini.waypoints`, puis `/isep/start` | circuit A, arrêt à mi-chemin du retour, largage à 40 m, isep_vtol reste en stationnaire ; pas de `throw detected` avant l'ouverture ; le petit drone perd moins de 5 m en THROW |
+| 11 | Recherche par le petit drone | `sim/largage_mini.sh` (10 et 11 en une commande, départ seul quand le GPS est pris) ou suite du 10 ; suivre `ros2 topic echo /isep_mini/mission_state` ; images des détections avec `snapshot_dir:=~/detections` | descente à 2 m, contournement des arbres sans contact, `PERSONNE TROUVÉE`, puis `HOLD` à 2 ± 0,7 m sous isep_vtol |
 
 Les scénarios 01 à 05 marchent aussi au niveau 1.

@@ -39,6 +39,22 @@ THROW_NEXTMODE   18      # rester en THROW : son freinage est vif. En GUIDED (4)
 THROW_ALT_MIN    5       # pas de détection sous 5 m (au sol, au décollage)
 THROW_ALT_DCSND  1       # descente de dégagement sous isep_vtol après la reprise
 
+# --- Recherche de la personne : GUIDED, évitement des obstacles par mini_mission ---
+# Le LiDAR 360° arrive en OBSTACLE_DISTANCE (proximity_bridge -> MAVROS du petit drone).
+# Le contournement est calculé par mini_mission (isep_mission/avoidance.py), qui envoie des
+# consignes de vitesse. BendyRuler (OA_TYPE 1) ne rendait aucun résultat dans cette
+# simulation : le drone restait à l'arrêt (docs/decisions/0005).
+# Reste actif le filet de sécurité d'ArduCopter (AVOID_ENABLE par défaut) : il freine la
+# vitesse demandée à moins de AVOID_MARGIN d'un obstacle vu par la proximité.
+GUID_OPTIONS     64      # bit 6 : consignes de position suivies par la navigation par points
+OA_TYPE          0       # pas de planificateur ArduCopter
+AVOID_MARGIN     1.0     # m : plus court que la marge de mini_mission (1,8 m), il ne la gêne pas
+PRX1_TYPE        2       # proximité par MAVLink
+WP_SPD           3       # m/s : vitesse de croisière, assez lente pour freiner devant un arbre
+WP_SPD_UP        2
+WP_SPD_DN        1.5
+WP_RADIUS_M      1
+
 # --- Batterie simulée : 2S 300 mAh (gabarit quad 2") ---
 SIM_BATT_VOLTAGE 8.4
 SIM_BATT_CAP_AH  0.3

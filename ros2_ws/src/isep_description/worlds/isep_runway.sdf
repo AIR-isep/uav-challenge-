@@ -65,6 +65,107 @@
       </link>
     </model>
 
+    <!-- Obstacles pour le petit drone : arbres entre le point de largage (100, -50) et la
+         personne. Feuillage de 2,6 à 7 m : le petit drone vole à 4 m et doit les contourner. -->
+    <model name="arbre_1">
+      <static>true</static>
+      <pose>73.9 -70.0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="tronc"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry>
+          <material><ambient>0.40 0.32 0.26 1</ambient><diffuse>0.40 0.32 0.26 1</diffuse></material></visual>
+        <collision name="tronc_col"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry></collision>
+        <visual name="feuillage"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry>
+          <material><ambient>0.15 0.45 0.15 1</ambient><diffuse>0.15 0.45 0.15 1</diffuse></material></visual>
+        <collision name="feuillage_col"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry></collision>
+      </link>
+    </model>
+    <model name="arbre_2">
+      <static>true</static>
+      <pose>77.8 -73.2 0 0 0 0</pose>
+      <link name="link">
+        <visual name="tronc"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry>
+          <material><ambient>0.40 0.32 0.26 1</ambient><diffuse>0.40 0.32 0.26 1</diffuse></material></visual>
+        <collision name="tronc_col"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry></collision>
+        <visual name="feuillage"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry>
+          <material><ambient>0.15 0.45 0.15 1</ambient><diffuse>0.15 0.45 0.15 1</diffuse></material></visual>
+        <collision name="feuillage_col"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry></collision>
+      </link>
+    </model>
+    <model name="arbre_3">
+      <static>true</static>
+      <pose>81.7 -76.3 0 0 0 0</pose>
+      <link name="link">
+        <visual name="tronc"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry>
+          <material><ambient>0.40 0.32 0.26 1</ambient><diffuse>0.40 0.32 0.26 1</diffuse></material></visual>
+        <collision name="tronc_col"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry></collision>
+        <visual name="feuillage"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry>
+          <material><ambient>0.15 0.45 0.15 1</ambient><diffuse>0.15 0.45 0.15 1</diffuse></material></visual>
+        <collision name="feuillage_col"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry></collision>
+      </link>
+    </model>
+    <model name="arbre_4">
+      <static>true</static>
+      <pose>85.6 -79.5 0 0 0 0</pose>
+      <link name="link">
+        <visual name="tronc"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry>
+          <material><ambient>0.40 0.32 0.26 1</ambient><diffuse>0.40 0.32 0.26 1</diffuse></material></visual>
+        <collision name="tronc_col"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry></collision>
+        <visual name="feuillage"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry>
+          <material><ambient>0.15 0.45 0.15 1</ambient><diffuse>0.15 0.45 0.15 1</diffuse></material></visual>
+        <collision name="feuillage_col"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry></collision>
+      </link>
+    </model>
+    <model name="arbre_5">
+      <static>true</static>
+      <pose>69.7 -94.1 0 0 0 0</pose>
+      <link name="link">
+        <visual name="tronc"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry>
+          <material><ambient>0.40 0.32 0.26 1</ambient><diffuse>0.40 0.32 0.26 1</diffuse></material></visual>
+        <collision name="tronc_col"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry></collision>
+        <visual name="feuillage"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry>
+          <material><ambient>0.15 0.45 0.15 1</ambient><diffuse>0.15 0.45 0.15 1</diffuse></material></visual>
+        <collision name="feuillage_col"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry></collision>
+      </link>
+    </model>
+    <model name="arbre_6">
+      <static>true</static>
+      <pose>61.6 -87.5 0 0 0 0</pose>
+      <link name="link">
+        <visual name="tronc"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry>
+          <material><ambient>0.40 0.32 0.26 1</ambient><diffuse>0.40 0.32 0.26 1</diffuse></material></visual>
+        <collision name="tronc_col"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.25</radius><length>3</length></cylinder></geometry></collision>
+        <visual name="feuillage"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry>
+          <material><ambient>0.15 0.45 0.15 1</ambient><diffuse>0.15 0.45 0.15 1</diffuse></material></visual>
+        <collision name="feuillage_col"><pose>0 0 4.8 0 0 0</pose><geometry><sphere><radius>2.2</radius></sphere></geometry></collision>
+      </link>
+    </model>
+
+    <!-- Personne immobile à retrouver par le petit drone : gilet orange fluo, repéré par la
+         caméra avant (isep_perception/person_detector). -->
+    <model name="personne">
+      <static>true</static>
+      <pose>55 -105 0 0 0 0.8</pose>
+      <link name="link">
+        <visual name="jambe_g"><pose>0 0.1 0.425 0 0 0</pose><geometry><box><size>0.15 0.15 0.85</size></box></geometry>
+          <material><ambient>0.10 0.12 0.35 1</ambient><diffuse>0.10 0.12 0.35 1</diffuse></material></visual>
+        <collision name="jambe_g_col"><pose>0 0.1 0.425 0 0 0</pose><geometry><box><size>0.15 0.15 0.85</size></box></geometry></collision>
+        <visual name="jambe_d"><pose>0 -0.1 0.425 0 0 0</pose><geometry><box><size>0.15 0.15 0.85</size></box></geometry>
+          <material><ambient>0.10 0.12 0.35 1</ambient><diffuse>0.10 0.12 0.35 1</diffuse></material></visual>
+        <collision name="jambe_d_col"><pose>0 -0.1 0.425 0 0 0</pose><geometry><box><size>0.15 0.15 0.85</size></box></geometry></collision>
+        <visual name="gilet"><pose>0 0 1.15 0 0 0</pose><geometry><box><size>0.25 0.42 0.6</size></box></geometry>
+          <material><ambient>1.0 0.45 0.0 1</ambient><diffuse>1.0 0.45 0.0 1</diffuse></material></visual>
+        <collision name="gilet_col"><pose>0 0 1.15 0 0 0</pose><geometry><box><size>0.25 0.42 0.6</size></box></geometry></collision>
+        <visual name="bras_g"><pose>0 0.26 1.1 0 0 0</pose><geometry><box><size>0.1 0.1 0.6</size></box></geometry>
+          <material><ambient>0.85 0.65 0.5 1</ambient><diffuse>0.85 0.65 0.5 1</diffuse></material></visual>
+        <collision name="bras_g_col"><pose>0 0.26 1.1 0 0 0</pose><geometry><box><size>0.1 0.1 0.6</size></box></geometry></collision>
+        <visual name="bras_d"><pose>0 -0.26 1.1 0 0 0</pose><geometry><box><size>0.1 0.1 0.6</size></box></geometry>
+          <material><ambient>0.85 0.65 0.5 1</ambient><diffuse>0.85 0.65 0.5 1</diffuse></material></visual>
+        <collision name="bras_d_col"><pose>0 -0.26 1.1 0 0 0</pose><geometry><box><size>0.1 0.1 0.6</size></box></geometry></collision>
+        <visual name="tete"><pose>0 0 1.58 0 0 0</pose><geometry><sphere><radius>0.11</radius></sphere></geometry>
+          <material><ambient>0.85 0.65 0.5 1</ambient><diffuse>0.85 0.65 0.5 1</diffuse></material></visual>
+      </link>
+    </model>
+
     <!-- Petit drone dans le ventre d'isep_vtol, retenu par la liaison DetachableJoint
          d'isep_vtol jusqu'au largage. Déclaré AVANT isep_vtol pour exister quand la
          liaison se crée. Pose écrite par generate_model.py (pose d'isep_vtol

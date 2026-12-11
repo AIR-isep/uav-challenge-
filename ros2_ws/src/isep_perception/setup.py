@@ -20,5 +20,7 @@ setup(
     entry_points={"console_scripts": [
         "target_detector = isep_perception.target_detector:main",
         "rangefinder_bridge = isep_perception.rangefinder_bridge:main",
+        "person_detector = isep_perception.person_detector:main",
+        "proximity_bridge = isep_perception.proximity_bridge:main",
     ]},
 )

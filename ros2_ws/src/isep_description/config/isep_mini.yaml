@@ -56,3 +56,25 @@ propulsion:
 
 ardupilot:
   fdm_port_in: 9012               # SITL instance 1 (-I1) : 9002 + 10
+
+# Capteurs (repère du modèle, mm depuis le centre du drone). Générés comme ceux d'isep_vtol.
+# GABARIT : sur un quad 2" de 70 g, un LiDAR 360° est irréaliste ; en vol réel, l'évitement
+# passera par un capteur plus léger (ToF multizone, flux optique) ou par la caméra seule.
+sensors:
+  camera:                         # caméra avant : recherche de la personne
+    enabled: true
+    pos_mm: [25.0, 0.0, 0.0]
+    pitch_down_deg: 15            # à 4 m de haut, voit une personne de 6 à 40 m devant
+    width: 320
+    height: 240
+    hfov_deg: 90
+    rate_hz: 10
+    topic: isep_mini/camera/image
+  lidar_2d:                       # évitement des obstacles (ArduCopter OA BendyRuler)
+    enabled: true
+    pos_mm: [0.0, 0.0, 15.0]
+    samples: 360
+    range_min_m: 0.2
+    range_max_m: 10.0             # le sol entre à ~11 m devant quand le drone penche de 20° à 4 m
+    rate_hz: 10
+    topic: isep_mini/lidar/scan

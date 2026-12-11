@@ -20,5 +20,6 @@ setup(
     entry_points={"console_scripts": [
         "mission_node = isep_mission.mission_node:main",
         "release_sim_bridge = isep_mission.release_sim_bridge:main",
+        "mini_mission = isep_mission.mini_mission_node:main",
     ]},
 )
